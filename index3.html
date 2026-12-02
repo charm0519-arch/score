@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>치위생세미나 모의고사 채점기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#161012);--ink:light-dark(#1c1a1b,#f1eaeb);--mute:light-dark(#6b6265,#b3a7aa);
+--red:light-dark(#b3122e,#e0485f);--redbg:light-dark(#b3122e,#5c0d1b);--pink:light-dark(#fbeef0,#2a1a1d);
+--line:light-dark(#ecc9cf,#4a2d33);--card:light-dark(#fff,#1f171a);--ok:light-dark(#137a4b,#4cc38a);--warn:light-dark(#b06a00,#f0a63c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+header{background:var(--redbg);color:#fff;padding:22px max(5vw,16px) 0}
+header h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.1;font-weight:700}
+header p{margin:6px 0 16px;opacity:.85;font-size:14px}
+nav{display:flex;gap:6px;overflow-x:auto}
+nav button{flex:none;border:0;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:15px;padding:10px 16px;border-radius:10px 10px 0 0;min-height:44px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--bg);color:var(--red);font-weight:700}
+nav b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid currentColor;font-size:12px;margin-right:6px}
+main{max-width:1100px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+section[hidden]{display:none}
+h2{font-size:22px;margin:0 0 4px}h3{font-size:17px;margin:28px 0 10px}
+.sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:16px;border:1.5px solid var(--line);border-radius:12px;background:var(--pink)}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,.btn:focus-within{outline:3px solid var(--red);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:10px 18px;border-radius:10px;border:1.5px solid var(--red);background:var(--card);color:var(--red);cursor:pointer;position:relative}
+.btn.main{background:var(--red);color:#fff}
+.btn input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.quick input{flex:1 1 260px;font-family:ui-monospace,monospace;letter-spacing:.1em}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px}
+.c20{display:grid;gap:4px;align-content:start}.c20>:nth-child(5n){margin-bottom:8px}
+.k{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.k .n{width:2.2em;text-align:right;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums}
+.k .n.miss{color:var(--warn)}
+.bub{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--red);background:transparent;color:var(--red);font:inherit;font-size:14px;cursor:pointer;padding:0;flex:none}
+.bub[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.k input{width:58px;min-height:36px;padding:4px 6px;text-align:right;margin-left:auto;font-size:15px}
+.tot{margin:14px 0 0;font-size:15px}.tot b{color:var(--red)}
+.sheetwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:24px;align-items:start}
+.paper{background:#fff;box-shadow:0 1px 0 #0001,0 12px 32px -12px #0004;border-radius:4px;overflow:hidden}
+.paper canvas{display:block;width:100%;height:auto}
+.note{border-left:4px solid var(--red);background:var(--pink);padding:12px 14px;border-radius:0 10px 10px 0;font-size:15px}
+.note ol,.note ul{margin:6px 0 0;padding-left:20px}
+.msg{font-size:14px;color:var(--mute);margin-top:8px}.msg.err{color:var(--red)}
+.queue{display:grid;gap:8px;margin-top:16px}
+.q{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:8px;background:var(--card)}
+.q img{width:64px;height:64px;object-fit:cover;border-radius:6px;background:var(--pink)}
+.q .s{font-size:14px;color:var(--mute)}.q .sc{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.bad{color:var(--red)!important}.wn{color:var(--warn)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));border-top:3px solid var(--red);border-bottom:1px solid var(--line)}
+.stats div{padding:12px 4px}.stats small{display:block;color:var(--mute);font-size:13px}.stats b{font-size:clamp(24px,4vw,32px);font-variant-numeric:tabular-nums}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 24px}
+.it{display:grid;grid-template-columns:2.4em minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.it .bar{height:10px;background:var(--pink);border-radius:5px;overflow:hidden}.it .bar i{display:block;height:100%;background:var(--ok)}
+.it.low .bar i{background:var(--red)}.it span:last-child{text-align:right}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;border-bottom:2px solid var(--red);padding:8px 6px}
+td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:middle}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td img{height:34px;max-width:150px;border:1px solid var(--line);border-radius:4px;background:#fff;display:block}
+tr.sel td{background:var(--pink)}
+.detail{margin-top:18px;border:1.5px solid var(--red);border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.detail canvas{width:100%;height:auto;border-radius:6px;display:block;background:var(--pink)}
+.ans{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px}
+.ans label{display:flex;align-items:center;gap:6px;font-size:14px;font-variant-numeric:tabular-nums}
+.ans label b{width:2em;text-align:right}
+.ans select{min-height:36px;padding:2px 6px;font-size:15px}
+.ans select.o{border-color:var(--ok)}.ans select.x{border-color:var(--red);color:var(--red)}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1.5px dashed var(--line);border-radius:12px}
+.scroll{overflow-x:auto}
+.seg{display:inline-flex;border:1.5px solid var(--red);border-radius:10px;overflow:hidden;margin:0 0 12px}
+.seg button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border:0;background:var(--card);color:var(--red);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff;font-weight:700}
+.dhead{display:flex;gap:12px;align-items:end;margin-top:18px;flex-wrap:wrap}.dhead label{flex:0 1 260px}
+.detail.one{display:block}
+@media(max-width:760px){.sheetwrap,.detail{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.it .bar i{transition:width .5s ease}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <h1>치위생세미나 모의고사 채점기</h1>
+  <p>1교시 100문항 + 2교시 100문항 · 답안지를 인쇄하고, 폰으로 찍으면 바로 채점합니다. 사진은 이 기기 밖으로 나가지 않습니다.</p>
+  <nav role="tablist">
+    <button role="tab" data-t="key" aria-selected="true"><b>1</b>정답 설정</button>
+    <button role="tab" data-t="sheet" aria-selected="false"><b>2</b>답안지 인쇄</button>
+    <button role="tab" data-t="scan" aria-selected="false"><b>3</b>촬영 채점</button>
+    <button role="tab" data-t="res" aria-selected="false"><b>4</b>결과</button>
+  </nav>
+</header>
+<main>
+<section id="t-key">
+  <h2>시험과 정답 설정</h2>
+  <p class="sub">위 칸은 두 교시 답안지 상단에 그대로 인쇄됩니다. 비워 두면 빈칸으로 나와 직접 쓸 수 있어요.</p>
+  <div class="form">
+    <label class="f">연도<input id="c-year" inputmode="numeric"></label>
+    <label class="f">학년<select id="c-grade"><option value="">표시 안 함</option><option>1학년</option><option>2학년</option><option>3학년</option><option>4학년</option></select></label>
+    <label class="f">학기<select id="c-sem"><option>1학기</option><option>2학기</option><option>여름 계절학기</option><option>겨울 계절학기</option><option value="">표시 안 함</option></select></label>
+    <label class="f">시험명<input id="c-exam"></label>
+    <label class="f">과목명<input id="c-subject"></label>
+    <label class="f">학과<input id="c-dept"></label>
+    <label class="f">분반<input id="c-cls"></label>
+    <label class="f">담당교수<input id="c-prof"></label>
+  </div>
+  <h3>문항 구성</h3>
+  <div class="form">
+    <label class="f">교시당 문항 수 (1~100)<input id="c-n" type="number" min="1" max="100" inputmode="numeric"></label>
+    <label class="f">보기 수<select id="c-opts"><option value="2">2개</option><option value="3">3개</option><option value="4">4개</option><option value="5">5개</option></select></label>
+    <label class="f">학번 자릿수 (0이면 생략)<input id="c-id" type="number" min="0" max="10" inputmode="numeric"></label>
+    <label class="f">문항당 기본 배점<input id="c-pt" type="number" min="0" step="0.5" inputmode="decimal"></label>
+  </div>
+  <h3>정답</h3>
+  <div class="seg" role="group" aria-label="교시 선택"><button data-s="0" aria-pressed="true">1교시 정답</button><button data-s="1" aria-pressed="false">2교시 정답</button></div>
+  <p class="sub">동그라미를 눌러 정답을 고르세요. 두 개 이상 누르면 복수정답이 됩니다.</p>
+  <div class="quick">
+    <input id="quick" placeholder="1교시 정답 한 번에 입력: 13524 21453 … (띄어쓰기 무시)" aria-label="정답 한 번에 입력" autocomplete="off">
+    <button class="btn" id="quickGo">적용</button>
+    <button class="btn" id="ptAll">배점 일괄 적용</button>
+  </div>
+  <div class="keys" id="keys"></div>
+  <p class="tot" id="tot"></p>
+</section>
+
+<section id="t-sheet" hidden>
+  <h2>답안지 인쇄</h2>
+  <p class="sub">교시마다 답안지가 따로 있어요. PDF로 받아 인쇄하고, 학생 수만큼 복사해 쓰세요.</p>
+  <div class="sheetwrap">
+    <div>
+      <div class="seg" role="group" aria-label="미리보기 교시"><button data-p="0" aria-pressed="true">1교시 미리보기</button><button data-p="1" aria-pressed="false">2교시 미리보기</button></div>
+      <div class="paper"><canvas id="preview"></canvas></div>
+    </div>
+    <div>
+      <div class="row"><button class="btn main" data-pdf="2">두 교시 한 파일 (2쪽 PDF)</button><button class="btn" data-pdf="0">1교시만</button><button class="btn" data-pdf="1">2교시만</button></div>
+      <p class="msg" id="pdfMsg"></p>
+      <div class="note" style="margin-top:16px"><b>인쇄할 때</b>
+        <ul><li>용지 A4, 배율 ‘실제 크기(100%)’</li><li>네 귀퉁이의 검은 사각형이 잘리지 않아야 합니다</li><li>답안은 1~50번(왼쪽 줄), 51~100번(오른쪽 줄) 세로 순서입니다</li><li>제목 옆 작은 ■ 표식으로 교시를 자동 구분하니 가리지 마세요</li><li>흑백 인쇄·복사 모두 괜찮아요</li></ul>
+      </div>
+      <p class="msg">답안지를 인쇄한 뒤 문항 수나 보기 수를 바꾸면 그 답안지는 채점할 수 없어요. 정답과 배점은 언제 바꿔도 됩니다.</p>
+    </div>
+  </div>
+</section>
+
+<section id="t-scan" hidden>
+  <h2>촬영 채점</h2>
+  <p class="sub">1교시·2교시 답안지를 섞어서 찍어도 됩니다. 교시는 자동으로 구분하고, 학번으로 두 장을 묶어 총점을 냅니다.</p>
+  <div class="row">
+    <span class="btn main">카메라로 찍기<input type="file" accept="image/*" capture="environment" id="cam" aria-label="카메라로 찍기"></span>
+    <span class="btn">사진 여러 장 불러오기<input type="file" accept="image/*" multiple id="pick" aria-label="사진 여러 장 불러오기"></span>
+  </div>
+  <div class="note" style="margin-top:16px"><b>잘 찍는 방법</b>
+    <ul><li>답안지 전체와 네 귀퉁이 ■가 화면에 꽉 차게</li><li>평평한 곳에 두고 위에서, 그림자 없이</li><li>살짝 기울거나 옆으로 돌아가 있어도 괜찮아요</li></ul>
+  </div>
+  <div class="queue" id="queue"></div>
+</section>
+
+<section id="t-res" hidden>
+  <h2>결과</h2>
+  <p class="sub" id="resSub"></p>
+  <div id="resBody"></div>
+</section>
+</main>
+
+<script>
+/* ---------- 답안지 배치 (단위 mm) ---------- */
+function layout(c){
+  const n=c.n,k=c.opts,d=c.idDigits,r=1.8;
+  const markers=[[14,14],[196,14],[196,283],[14,283]];
+  const idX0=128+(62-5.4*d)/2;
+  const idCols=[];for(let j=0;j<d;j++){const x=idX0+2.7+5.4*j;idCols.push({x,ys:[...Array(10)].map((_,i)=>88.5+4.2*i)})}
+  /* 세로 50줄 × 2단 (1~50, 51~100), 5줄마다 1.2mm 띄움 */
+  const qs=[];for(let q=0;q<n;q++){const cc=Math.floor(q/50),i=q%50,x0=20+cc*51,y=33+4.7*i+1.2*Math.floor(i/5);qs.push({x0,y,opts:[...Array(k)].map((_,o)=>[x0+15+7.2*o,y])})}
+  return{markers,dot:[24,14],codes:[[32,14],[38,14]],r,ri:1.6,gapDy:2.35,idCols,idX0,name:{x:130,y:60,w:58,h:11.5},qs,cols:Math.ceil(n/50)};
+}
+/* ---------- 영상 처리 ---------- */
+function toGray(id){const d=id.data,g=new Uint8Array(id.width*id.height);for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;return g}
+function binarize(g,w,h){
+  const I=new Float64Array((w+1)*(h+1));
+  for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=g[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+s}}
+  const S=Math.max(15,Math.round(Math.max(w,h)/10)),hs=S>>1,b=new Uint8Array(w*h);
+  for(let y=0;y<h;y++){const y0=Math.max(0,y-hs),y1=Math.min(h,y+hs);for(let x=0;x<w;x++){const x0=Math.max(0,x-hs),x1=Math.min(w,x+hs);
+    const sum=I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0];if(g[y*w+x]*(x1-x0)*(y1-y0)<sum*0.72)b[y*w+x]=1}}
+  return b;
+}
+function blobs(b,w,h){
+  const lab=new Int32Array(w*h),out=[],st=new Int32Array(w*h);let id=0;
+  for(let p=0;p<w*h;p++){if(!b[p]||lab[p])continue;id++;let sp=0;st[sp++]=p;lab[p]=id;
+    let a=0,mnx=w,mxx=0,mny=h,mxy=0,sx=0,sy=0;
+    while(sp){const q=st[--sp],x=q%w,y=(q-x)/w;a++;sx+=x;sy+=y;if(x<mnx)mnx=x;if(x>mxx)mxx=x;if(y<mny)mny=y;if(y>mxy)mxy=y;
+      if(x>0&&b[q-1]&&!lab[q-1]){lab[q-1]=id;st[sp++]=q-1}if(x<w-1&&b[q+1]&&!lab[q+1]){lab[q+1]=id;st[sp++]=q+1}
+      if(y>0&&b[q-w]&&!lab[q-w]){lab[q-w]=id;st[sp++]=q-w}if(y<h-1&&b[q+w]&&!lab[q+w]){lab[q+w]=id;st[sp++]=q+w}}
+    if(a<30)continue;const bw=mxx-mnx+1,bh=mxy-mny+1;
+    out.push({a,cx:sx/a,cy:sy/a,bw,bh,fill:a/(bw*bh),edge:mnx===0||mny===0||mxx===w-1||mxy===h-1})}
+  return out;
+}
+function pickCorners(bl,w,h){
+  const M=Math.max(w,h);
+  let c=bl.filter(o=>!o.edge&&o.fill>0.5&&o.bw/o.bh>0.55&&o.bw/o.bh<1.8&&Math.max(o.bw,o.bh)<M*0.12&&o.a>(M*0.006)**2);
+  if(c.length<4)return null;
+  c.sort((a,b)=>b.a-a.a);const ref=c[3].a;c=c.filter(o=>o.a>=ref*0.3&&o.a<=c[0].a);
+  const best=f=>c.reduce((m,o)=>f(o)>f(m)?o:m);
+  const P=[best(o=>-(o.cx+o.cy)),best(o=>o.cx-o.cy),best(o=>o.cx+o.cy),best(o=>o.cy-o.cx)];if(new Set(P).size<4)return null;
+  const as=P.map(o=>o.a);if(Math.max(...as)>Math.min(...as)*4)return null;
+  return P.map(o=>[o.cx,o.cy]);
+}
+function homog(src,dst){
+  const A=[],B=[];for(let i=0;i<4;i++){const[x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}
+  for(let i=0;i<8;i++){let m=i;for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];[B[i],B[m]]=[B[m],B[i]];
+    for(let r=0;r<8;r++)if(r!==i){const f=A[r][i]/A[i][i];for(let c=i;c<8;c++)A[r][c]-=f*A[i][c];B[r]-=f*B[i]}}
+  const h=B.map((v,i)=>v/A[i][i]);h.push(1);return h;
+}
+function ap(H,x,y){const z=H[6]*x+H[7]*y+1;return[(H[0]*x+H[1]*y+H[2])/z,(H[3]*x+H[4]*y+H[5])/z]}
+function meanAt(g,w,h,x,y,rad){let s=0,n=0;const R=Math.max(1,rad),r2=R*R;
+  for(let j=Math.floor(y-R);j<=y+R;j++){if(j<0||j>=h)continue;for(let i=Math.floor(x-R);i<=x+R;i++){if(i<0||i>=w)continue;if((i-x)**2+(j-y)**2<=r2){s+=g[j*w+i];n++}}}
+  return n?s/n:255}
+function pickFilled(f){const top=Math.max(...f),t=Math.max(0.3,top*0.6);return f.map((v,i)=>v>=t?i:-1).filter(i=>i>=0)}
+function analyze(g,w,h,cfg){
+  const C=pickCorners(blobs(binarize(g,w,h),w,h),w,h);
+  if(!C)return{ok:false,err:'네 귀퉁이의 검은 사각형을 찾지 못했어요. 답안지 전체가 보이게 다시 찍어 주세요.'};
+  const L=layout(cfg);
+  const pv=[];for(let a=1;a<10;a++)for(let b=1;b<10;b++){const u=a/10,v=b/10;
+    const x=(1-u)*(1-v)*C[0][0]+u*(1-v)*C[1][0]+u*v*C[2][0]+(1-u)*v*C[3][0],y=(1-u)*(1-v)*C[0][1]+u*(1-v)*C[1][1]+u*v*C[2][1]+(1-u)*v*C[3][1];pv.push(meanAt(g,w,h,x,y,3))}
+  pv.sort((a,b)=>a-b);const paper=pv[Math.floor(pv.length*0.85)];
+  let best=null;
+  for(let k=0;k<4;k++){const H=homog(L.markers,[0,1,2,3].map(i=>C[(i+k)%4]));
+    const s=(Math.hypot(...[0,1].map(t=>ap(H,196,14)[t]-ap(H,14,14)[t]))/182+Math.hypot(...[0,1].map(t=>ap(H,14,283)[t]-ap(H,14,14)[t]))/269)/2;
+    const[dx,dy]=ap(H,...L.dot),v=1-meanAt(g,w,h,dx,dy,1.2*s)/paper;if(!best||v>best.v)best={H,s,v}}
+  if(best.v<0.3)return{ok:false,err:'답안지 방향 표식(왼쪽 위 작은 ■)을 찾지 못했어요. 이 채점기에서 받은 답안지인지 확인해 주세요.'};
+  const{H,s}=best,ri=0.6*L.ri*s,rq=0.6*L.r*s;
+  const cv=L.codes.map(p=>1-meanAt(g,w,h,...ap(H,...p),1.2*s)/paper);
+  const ses=cv[0]>cv[1]?0:1;
+  if(Math.max(...cv)<0.3||Math.min(...cv)>0.3)return{ok:false,err:'교시 표식을 읽지 못했어요. 제목 왼쪽 작은 ■ 표식이 보이게 다시 찍어 주세요.'};
+  const answers=L.qs.map(q=>{const inn=q.opts.map(([x,y])=>meanAt(g,w,h,...ap(H,x,y),rq));
+    const gap=q.opts.map(([x,y])=>meanAt(g,w,h,...ap(H,x,y+L.gapDy),0.35*s));
+    let ref=Math.max(...inn,...gap);if(ref<paper*0.6)ref=paper;return pickFilled(inn.map(m=>Math.max(0,1-m/ref)))});
+  const id=L.idCols.map(c=>{const inn=c.ys.map(y=>meanAt(g,w,h,...ap(H,c.x,y),ri));const ref=Math.max(...inn);const p=pickFilled(inn.map(m=>Math.max(0,1-m/ref)));return p.length===1?String(p[0]):'?'}).join('');
+  return{ok:true,H,s,ses,answers,id};
+}
+</script>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CIR='①②③④⑤',SES=['1교시','2교시'];
+const col20=a=>{let h='';for(let i=0;i<a.length;i+=50)h+='<div class="c20">'+a.slice(i,i+50).join('')+'</div>';return h};
+const FONT='"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const KEY='dh2s.v1';
+let S={cfg:{year:'2026',grade:'',sem:'2학기',exam:'기말고사',subject:'치위생세미나',dept:'치위생과',cls:'',prof:'',n:100,opts:5,idDigits:9,pt:1},key:[[],[]],pts:[[],[]],sheets:[]};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&o.cfg){S={...S,...o,cfg:{...S.cfg,...o.cfg}};if(!o.v2){if(S.cfg.pt===0.5)S.cfg.pt=1;S.pts=S.pts.map(a=>a.map(p=>p===0.5?1:p))}}}catch(e){}
+const PHOTOS=new Map();
+let curS=0,prevS=0;
+let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({v2:1,cfg:S.cfg,key:S.key,pts:S.pts,sheets:S.sheets}))}catch(e){}},300)}
+function fit(){const n=S.cfg.n;[0,1].forEach(s=>{const k=S.key[s],p=S.pts[s];while(k.length<n)k.push([]);while(p.length<n)p.push(S.cfg.pt);k.length=n;p.length=n;S.key[s]=k.map(a=>a.filter(o=>o<S.cfg.opts))})}
+fit();
+
+/* ---------- 탭 ---------- */
+function tab(t){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+  ['key','sheet','scan','res'].forEach(x=>$('#t-'+x).hidden=x!==t);if(t==='sheet')drawPreview();if(t==='res')renderRes();window.scrollTo({top:0})}
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)});
+
+/* ---------- 1. 설정 ---------- */
+['year','grade','sem','exam','subject','dept','cls','prof'].forEach(f=>{const el=$('#c-'+f);el.value=S.cfg[f];el.addEventListener('input',()=>{S.cfg[f]=el.value.trim();save()})});
+function num(id,f,min,max){const el=$(id);el.value=S.cfg[f];el.addEventListener('change',()=>{let v=Math.round(+el.value);if(!isFinite(v))v=S.cfg[f];v=Math.min(max,Math.max(min,v));el.value=v;S.cfg[f]=v;fit();renderKeys();rescore();save()})}
+num('#c-n','n',1,100);num('#c-id','idDigits',0,10);
+$('#c-opts').value=S.cfg.opts;$('#c-opts').addEventListener('change',e=>{S.cfg.opts=+e.target.value;fit();renderKeys();rescore();save()});
+$('#c-pt').value=S.cfg.pt;$('#c-pt').addEventListener('change',e=>{const v=+e.target.value;if(isFinite(v)&&v>=0)S.cfg.pt=v;save()});
+$('#ptAll').addEventListener('click',()=>{S.pts=S.pts.map(p=>p.map(()=>S.cfg.pt));renderKeys();rescore();save()});
+document.querySelector('#t-key .seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;curS=+b.dataset.s;
+  document.querySelectorAll('#t-key .seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#quick').placeholder=SES[curS]+' 정답 한 번에 입력: 13524 21453 … (띄어쓰기 무시)';renderKeys()});
+function renderKeys(){
+  const k=S.cfg.opts,K=S.key[curS],P=S.pts[curS];
+  $('#keys').innerHTML=col20(K.map((a,q)=>`<div class="k" data-q="${q}"><span class="n${a.length?'':' miss'}">${q+1}</span>${[...Array(k)].map((_,o)=>`<button class="bub" data-o="${o}" aria-pressed="${a.includes(o)}" aria-label="${SES[curS]} ${q+1}번 ${o+1}">${o+1}</button>`).join('')}<input type="number" min="0" step="0.5" value="${P[q]}" aria-label="${q+1}번 배점" inputmode="decimal"></div>`));
+  renderTot();
+}
+const maxOf=s=>S.pts[s].reduce((t,p,i)=>t+(S.key[s][i].length?+p:0),0);
+function renderTot(){const part=[0,1].map(s=>{const set=S.key[s].filter(a=>a.length).length;return`${SES[s]} <b>${fmt(maxOf(s))}점</b> (정답 ${set}/${S.cfg.n})`});
+  const miss=[0,1].reduce((t,s)=>t+S.key[s].filter(a=>!a.length).length,0);
+  $('#tot').innerHTML=part.join(' · ')+` · 총점 <b>${fmt(maxOf(0)+maxOf(1))}점</b>${miss?` · <span class="wn">정답 없는 ${miss}문항은 채점에서 빠집니다</span>`:''}`}
+$('#keys').addEventListener('click',e=>{const b=e.target.closest('.bub');if(!b)return;const q=+b.closest('.k').dataset.q,o=+b.dataset.o,a=S.key[curS][q];
+  const i=a.indexOf(o);i<0?a.push(o):a.splice(i,1);a.sort();b.setAttribute('aria-pressed',i<0);b.closest('.k').querySelector('.n').classList.toggle('miss',!a.length);renderTot();rescore();save()});
+$('#keys').addEventListener('change',e=>{if(e.target.tagName!=='INPUT')return;const q=+e.target.closest('.k').dataset.q,v=+e.target.value;S.pts[curS][q]=isFinite(v)&&v>=0?v:0;renderTot();rescore();save()});
+$('#quickGo').addEventListener('click',()=>{const s=$('#quick').value.replace(/\s/g,'');let q=0;
+  for(const ch of s){if(q>=S.cfg.n)break;const d=+ch;S.key[curS][q]=(d>=1&&d<=S.cfg.opts)?[d-1]:[];q++}
+  $('#quick').value='';renderKeys();rescore();save()});
+$('#quick').addEventListener('keydown',e=>{if(e.key==='Enter')$('#quickGo').click()});
+
+/* ---------- 2. 답안지 그리기 (mm 좌표) ---------- */
+function drawSheet(x,c,ses){
+  const L=layout(c);
+  const T=(t,px,py,sz,wt='400',al='left',col='#111')=>{x.font=`${wt} ${sz}px ${FONT}`;x.fillStyle=col;x.textAlign=al;x.textBaseline='middle';x.fillText(t,px,py)};
+  const R=(a,b,w,h,lw=.3)=>{x.lineWidth=lw;x.strokeStyle='#222';x.strokeRect(a,b,w,h)};
+  const Ln=(a,b,c2,d,lw=.2,col='#222')=>{x.lineWidth=lw;x.strokeStyle=col;x.beginPath();x.moveTo(a,b);x.lineTo(c2,d);x.stroke()};
+  const B=(cx,cy,t,r,fs)=>{x.lineWidth=.22;x.strokeStyle='#444';x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();T(t,cx,cy+.05,fs,'400','center','#a8a8a8')};
+  const G=(a,b,w,h)=>{x.fillStyle='#eee';x.fillRect(a+.15,b+.15,w-.3,h-.3)};
+  const wrap=(t,sz,mw)=>{x.font=`400 ${sz}px ${FONT}`;const out=[];let cur='';for(const w of t.split(' ')){const nx=cur?cur+' '+w:w;if(x.measureText(nx).width>mw&&cur){out.push(cur);cur='  '+w}else cur=nx}if(cur)out.push(cur);return out};
+  x.fillStyle='#fff';x.fillRect(0,0,210,297);x.fillStyle='#000';
+  L.markers.forEach(([a,b])=>x.fillRect(a-4,b-4,8,8));x.fillRect(L.dot[0]-2,L.dot[1]-2,4,4);
+  const[cx0,cy0]=L.codes[ses];x.fillRect(cx0-2,cy0-2,4,4);
+  const title=[c.year?c.year+'년':'',c.sem,c.subject,c.exam,'답안지'].filter(Boolean).join(' ');
+  x.font=`700 5.2px ${FONT}`;const tw=x.measureText(title).width,sc=Math.min(1,112/tw);
+  x.save();x.translate(100,17.5);x.scale(sc,1);T(title,0,0,5.2,'700','center');x.restore();
+  x.fillStyle='#111';x.fillRect(166,12.5,24,10);T(SES[ses],178,17.6,5,'700','center','#fff');
+  /* 답안 */
+  const bot=Math.max(...L.qs.map(q=>q.y),33)+3.4,aw=51*Math.max(1,L.cols);
+  R(20,25,aw,bot-25);G(20,25,aw,4.5);Ln(20,29.5,20+aw,29.5);
+  for(let cc=0;cc<Math.max(1,L.cols);cc++){const x0=20+cc*51;if(cc)Ln(x0,25,x0,bot,.3);T('문항',x0+10,27.3,2.3,'700','right','#333');for(let o=0;o<c.opts;o++)T(CIR[o],x0+15+7.2*o,27.3,2.6,'400','center','#333')}
+  L.qs.forEach((q,i)=>{const b5=(i+1)%5===0;T(String(i+1),q.x0+10,q.y,b5?2.7:2.5,b5?'700':'600','right');q.opts.forEach(([a,b],o)=>B(a,b,String(o+1),L.r,1.9))});
+  /* 오른쪽: 시험 정보, 성명, 학번, 표기 방법 */
+  const px=128,pw=62;
+  const cells=[['과목명',c.subject],['학과',c.dept],...(c.grade?[['학년',c.grade]]:[]),['분반',c.cls],['담당교수',c.prof]];
+  R(px,25,pw,cells.length*5.4);
+  cells.forEach(([l,v],i)=>{const y=25+i*5.4;if(i)Ln(px,y,px+pw,y,.15);G(px,y,16,5.4);T(l,px+8,y+2.8,2.3,'600','center','#333');
+    if(v){x.font=`400 3px ${FONT}`;let t=v;while(x.measureText(t).width>pw-20&&t.length>1)t=t.slice(0,-1);T(t,px+18.5,y+2.8,3,'400')}});
+  Ln(px+16,25,px+16,25+cells.length*5.4,.15);
+  R(px,56,pw,16.5);G(px,56,pw,3.5);T('성 명',px+pw/2,57.8,2.5,'700','center');Ln(px,59.5,px+pw,59.5);
+  if(c.idDigits){R(px,75,pw,56);G(px,75,pw,4);T('학 번',px+pw/2,77,2.5,'700','center');Ln(px,79,px+pw,79);Ln(px,85,px+pw,85,.15);
+    for(let j=0;j<=c.idDigits;j++)Ln(L.idX0+5.4*j,79,L.idX0+5.4*j,85,.15);
+    L.idCols.forEach(col=>col.ys.forEach((y,i)=>B(col.x,y,String(i),L.ri,1.8)))}
+  const ty=c.idDigits?135:75;R(px,ty,pw,62,.2);T('표기 방법',px+3,ty+4.2,2.8,'700');
+  const tips=['답안은 1번부터 세로 방향으로, 왼쪽 줄(1~50번) 다음 오른쪽 줄(51~100번) 순서입니다.','컴퓨터용 사인펜이나 진한 연필로 원 안을 꽉 채우세요.','고칠 때는 흔적이 남지 않게 깨끗이 지우세요.','한 문항에 두 개 이상 칠하면 틀린 것으로 처리됩니다.','네 귀퉁이와 제목 옆 ■ 표시를 가리거나 접지 마세요.'];
+  let yy=ty+9.5;tips.forEach(t=>{wrap('· '+t,2.35,pw-6).forEach(line=>{T(line,px+3,yy,2.35,'400','left','#333');yy+=3.5});yy+=.8});
+  const ey=yy+3,ex=px+3;T('바른 표기',ex,ey,2.35,'600','left','#333');x.fillStyle='#111';x.beginPath();x.arc(ex+16,ey,1.8,0,7);x.fill();
+  T('잘못된 표기',ex,ey+6,2.35,'600','left','#333');[0,1,2].forEach(i=>{const cx=ex+16+i*5.5,cy=ey+6;x.lineWidth=.2;x.strokeStyle='#444';x.beginPath();x.arc(cx,cy,1.8,0,7);x.stroke();x.lineWidth=.4;x.strokeStyle='#111';x.beginPath();
+    if(i===0){x.moveTo(cx-1,cy);x.lineTo(cx-.25,cy+.8);x.lineTo(cx+1.05,cy-1)}else if(i===1){x.moveTo(cx-1,cy-1);x.lineTo(cx+1,cy+1);x.moveTo(cx+1,cy-1);x.lineTo(cx-1,cy+1)}else{x.arc(cx,cy,.8,0,7)}x.stroke()});
+  R(px,bot-24,pw,24,.2);G(px,bot-24,pw,4);T('감독관 확인',px+pw/2,bot-22,2.4,'700','center','#333');Ln(px,bot-20,px+pw,bot-20);
+  T(`${SES[ses]} 답안지 · 네 귀퉁이 ■가 모두 보이게 촬영하세요`,105,284,2.3,'400','center','#777');
+}
+let fontsReady=null;function fonts(){return fontsReady||(fontsReady=Promise.all(['400','600','700'].map(w=>document.fonts.load(`${w} 12px "IBM Plex Sans KR"`,'가나'))).catch(()=>{}))}
+async function drawPreview(){await fonts();const cv=$('#preview'),W=Math.min(1400,Math.round(cv.parentElement.clientWidth*(devicePixelRatio||1)))||800,p=W/210;
+  cv.width=W;cv.height=Math.round(297*p);const x=cv.getContext('2d');x.scale(p,p);drawSheet(x,S.cfg,prevS)}
+addEventListener('resize',()=>{if(!$('#t-sheet').hidden)drawPreview()});
+document.querySelector('#t-sheet .seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;prevS=+b.dataset.p;
+  document.querySelectorAll('#t-sheet .seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawPreview()});
+
+async function sheetPdf(list){
+  await fonts();const pm=250/25.4,W=Math.round(210*pm),H=Math.round(297*pm),jpgs=[];
+  for(const s of list){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.scale(pm,pm);drawSheet(x,S.cfg,s);
+    jpgs.push(new Uint8Array(await (await new Promise(r=>cv.toBlob(r,'image/jpeg',0.93))).arrayBuffer()))}
+  const en=new TextEncoder(),parts=[],off=[];let len=0;const put=d=>{const b=typeof d==='string'?en.encode(d):d;parts.push(b);len+=b.length};
+  const n=jpgs.length,cs='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+  put('%PDF-1.4\n');
+  off[1]=len;put('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  off[2]=len;put(`2 0 obj\n<< /Type /Pages /Kids [${jpgs.map((_,i)=>(3+i*3)+' 0 R').join(' ')}] /Count ${n} >>\nendobj\n`);
+  jpgs.forEach((jpg,i)=>{const p=3+i*3,im=p+1,c=p+2;
+    off[p]=len;put(`${p} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${c} 0 R >>\nendobj\n`);
+    off[im]=len;put(`${im} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);put(jpg);put('\nendstream\nendobj\n');
+    off[c]=len;put(`${c} 0 obj\n<< /Length ${cs.length} >>\nstream\n${cs}\nendstream\nendobj\n`)});
+  const tot=3+n*3,xr=len;put(`xref\n0 ${tot}\n0000000000 65535 f \n`+[...Array(tot-1)].map((_,i)=>String(off[i+1]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${tot} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+function saveFile(name,data){
+  try{
+    const blob=data instanceof Blob?data:new Blob([data],{type:'text/csv;charset=utf-8'});
+    if(navigator.msSaveBlob){navigator.msSaveBlob(blob,name);return'저장했어요.'}
+    const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
+    return'저장했어요. 다운로드 폴더를 확인해 주세요.';
+  }catch(e){return'파일을 저장하지 못했어요.'}
+}
+const base=()=>([S.cfg.subject,S.cfg.exam].filter(Boolean).join('_').replace(/[\\/:*?"<>|]+/g,'').trim()||'시험');
+document.querySelector('#t-sheet .row').addEventListener('click',async e=>{const b=e.target.closest('[data-pdf]');if(!b)return;const m=$('#pdfMsg');m.textContent='만드는 중…';m.className='msg';
+  const v=+b.dataset.pdf,list=v===2?[0,1]:[v],nm=v===2?'1·2교시':SES[v];
+  try{m.textContent=await saveFile(`${base()}_${nm}_답안지.pdf`,await sheetPdf(list))}catch(err){m.textContent='PDF를 만들지 못했어요.';m.className='msg err'}});
+
+/* ---------- 3. 촬영 채점 ---------- */
+async function loadImg(f){try{return await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){return await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=URL.createObjectURL(f)})}}
+function cropName(src,sw,sh,H,L){const n=L.name,ow=Math.round(n.w*8),oh=Math.round(n.h*8),c=document.createElement('canvas');c.width=ow;c.height=oh;
+  const sx=src.getContext('2d').getImageData(0,0,sw,sh).data,o=c.getContext('2d').createImageData(ow,oh);
+  for(let j=0;j<oh;j++)for(let i=0;i<ow;i++){const[u,v]=ap(H,n.x+i/8,n.y+j/8);const X=Math.round(u),Y=Math.round(v),p=(j*ow+i)*4;
+    if(X>=0&&Y>=0&&X<sw&&Y<sh){const q=(Y*sw+X)*4;o.data[p]=sx[q];o.data[p+1]=sx[q+1];o.data[p+2]=sx[q+2]}else o.data[p]=o.data[p+1]=o.data[p+2]=255;o.data[p+3]=255}
+  c.getContext('2d').putImageData(o,0,0);return c.toDataURL('image/jpeg',0.7)}
+let seq=Date.now();
+async function processFile(f){
+  const img=await loadImg(f),iw=img.width,ih=img.height,sc=Math.min(1,2000/Math.max(iw,ih)),w=Math.round(iw*sc),h=Math.round(ih*sc);
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);
+  const r=analyze(toGray(x.getImageData(0,0,w,h)),w,h,S.cfg);
+  const ts=Math.min(1,160/Math.max(w,h)),tc=document.createElement('canvas');tc.width=Math.round(w*ts);tc.height=Math.round(h*ts);tc.getContext('2d').drawImage(cv,0,0,tc.width,tc.height);
+  const thumb=tc.toDataURL('image/jpeg',0.6);
+  if(!r.ok)return{ok:false,err:r.err,thumb};
+  const L=layout(S.cfg),os=Math.min(1,1200/Math.max(w,h)),oc=document.createElement('canvas');oc.width=Math.round(w*os);oc.height=Math.round(h*os);oc.getContext('2d').drawImage(cv,0,0,oc.width,oc.height);
+  const pos=L.qs.map(q=>q.opts.map(([a,b])=>ap(r.H,a,b).map(v=>v*os)));
+  const id='s'+(seq++);PHOTOS.set(id,{url:oc.toDataURL('image/jpeg',0.8),pos,rad:L.r*r.s*os});
+  return{ok:true,res:{id,sid:r.id,ses:r.ses,answers:r.answers,nameImg:cropName(cv,w,h,r.H,L),edited:false,n:S.cfg.n,opts:S.cfg.opts,t:Date.now()},thumb};
+}
+async function handleFiles(files){
+  for(const f of files){const row=document.createElement('div');row.className='q';row.innerHTML='<img alt=""><div><b>채점 중…</b><div class="s"></div></div><div class="sc"></div>';$('#queue').prepend(row);
+    try{const o=await processFile(f);row.querySelector('img').src=o.thumb;
+      if(!o.ok){row.querySelector('b').textContent='인식 실패';row.querySelector('b').className='bad';row.querySelector('.s').textContent=o.err;continue}
+      S.sheets.push(o.res);const sc=sheetScore(o.res),fl=sheetFlags(o.res);
+      row.querySelector('b').textContent=`${SES[o.res.ses]} · 학번 ${o.res.sid||'(없음)'}`;row.querySelector('.s').textContent=fl.length?'확인 필요: '+fl.join(', '):'정상 인식';if(fl.length)row.querySelector('.s').className='s wn';
+      row.querySelector('.sc').textContent=fmt(sc.score)+'점';save()}
+    catch(e){row.querySelector('b').textContent='사진을 열 수 없어요';row.querySelector('b').className='bad'}
+    await new Promise(r=>setTimeout(r,0))}
+}
+['#cam','#pick'].forEach(s=>$(s).addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';if(f.length)handleFiles(f)}));
+
+/* ---------- 4. 결과 ---------- */
+const fmt=v=>String(+(+v).toFixed(2));
+function correct(sh,q){const k=S.key[sh.ses][q];return k&&k.length&&sh.answers[q]&&sh.answers[q].length===1&&k.includes(sh.answers[q][0])}
+function sheetScore(sh){let score=0,right=0;S.key[sh.ses].forEach((k,q)=>{if(correct(sh,q)){score+=+S.pts[sh.ses][q];right++}});return{score,right}}
+function sheetFlags(sh){const f=[];if(sh.n!==S.cfg.n||sh.opts!==S.cfg.opts)f.push('문항 구성이 바뀜');
+  const blank=sh.answers.filter(a=>!a.length).length,multi=sh.answers.filter(a=>a.length>1).length;
+  if(sh.sid.includes('?'))f.push('학번 인식 불확실');if(multi)f.push(`중복 표기 ${multi}`);if(blank)f.push(`무응답 ${blank}`);return f}
+function students(){const m=new Map();
+  for(const sh of S.sheets){const k=sh.sid||'(학번 없음)';if(!m.has(k))m.set(k,{sid:sh.sid,list:[[],[]]});m.get(k).list[sh.ses].push(sh)}
+  return[...m.values()].map(st=>{st.s=st.list.map(l=>l.length?l.reduce((a,b)=>b.t>a.t?b:a):null);
+    st.sc=st.s.map(sh=>sh?sheetScore(sh).score:null);st.total=(st.sc[0]||0)+(st.sc[1]||0);
+    const f=[];st.s.forEach((sh,i)=>{if(!sh)f.push(SES[i]+' 없음');else sheetFlags(sh).forEach(x=>f.push(SES[i]+' '+x))});
+    st.list.forEach((l,i)=>{if(l.length>1)f.push(SES[i]+' 중복 제출(최근 것 사용)')});st.flags=f;
+    st.nameImg=(st.s[0]||st.s[1]).nameImg;return st}).sort((a,b)=>a.sid.localeCompare(b.sid))}
+let selSid=null,clearArm=false;
+function rescore(){if(!$('#t-res').hidden)renderRes()}
+function itemsHTML(s,sheets){if(!sheets.length)return'';return col20(S.key[s].map((k,q)=>{if(!k.length)return`<div class="it"><b>${q+1}</b><span class="msg">정답 없음</span><span></span></div>`;const ok=sheets.filter(sh=>correct(sh,q)).length,p=Math.round(ok/sheets.length*100);
+    const cnt=[...Array(S.cfg.opts)].map((_,o)=>sheets.filter(sh=>sh.answers[q]&&sh.answers[q].length===1&&sh.answers[q][0]===o&&!k.includes(o)).length);const wm=Math.max(...cnt),wo=cnt.indexOf(wm);
+    return`<div class="it${p<40?' low':''}" title="${wm?'가장 많이 고른 오답 '+CIR[wo]+' ('+wm+'명)':''}"><b>${q+1}</b><div class="bar"><i style="width:${p}%"></i></div><span>${p}%</span></div>`}))}
+function renderRes(){
+  const ST=students(),mx=maxOf(0)+maxOf(1);
+  $('#resSub').textContent=ST.length?`만점 ${fmt(mx)}점 (1교시 ${fmt(maxOf(0))} + 2교시 ${fmt(maxOf(1))}) · 정답이나 배점을 바꾸면 바로 다시 계산됩니다.`:'';
+  if(!ST.length){$('#resBody').innerHTML='<div class="empty">아직 채점한 답안지가 없어요.<br>‘촬영 채점’에서 답안지를 찍어 주세요.</div>';return}
+  const full=ST.filter(st=>st.s[0]&&st.s[1]),tot=full.map(st=>st.total),avg=a=>a.length?fmt(a.reduce((x,y)=>x+y,0)/a.length):'-';
+  const sesSheets=[0,1].map(s=>ST.map(st=>st.s[s]).filter(Boolean));
+  $('#resBody').innerHTML=`<div class="stats"><div><small>응시${full.length<ST.length?` · 두 교시 모두 ${full.length}명`:''}</small><b>${ST.length}명</b></div><div><small>총점 평균</small><b>${avg(tot)}</b></div><div><small>1교시 평균</small><b>${avg(sesSheets[0].map(sheetScore).map(x=>x.score))}</b></div><div><small>2교시 평균</small><b>${avg(sesSheets[1].map(sheetScore).map(x=>x.score))}</b></div><div><small>총점 최고 · 최저</small><b>${tot.length?fmt(Math.max(...tot))+' · '+fmt(Math.min(...tot)):'-'}</b></div></div>
+  ${[0,1].map(s=>`<h3>${SES[s]} 문항별 정답률 <span class="msg">${sesSheets[s].length}명</span></h3><div class="items">${itemsHTML(s,sesSheets[s])||'<p class="msg">아직 채점한 답안지가 없어요.</p>'}</div>`).join('')}
+  <p class="msg">정답률 40% 미만은 붉게 표시됩니다. 막대에 마우스를 올리면 가장 많이 고른 오답이 보여요. 총점 평균·최고·최저는 두 교시를 모두 낸 학생만 계산합니다.</p>
+  <h3>학생별 점수</h3><div class="row" style="margin-bottom:10px"><button class="btn main" id="csv">CSV로 받기 (엑셀)</button><button class="btn" id="clr">${clearArm?'한 번 더 누르면 모두 지워집니다':'결과 모두 지우기'}</button><span class="msg" id="csvMsg"></span></div>
+  <table class="stack"><thead><tr><th>학번</th><th>성명 (답안지)</th><th>1교시</th><th>2교시</th><th>총점</th><th>확인</th><th></th></tr></thead><tbody>
+  ${ST.map(st=>`<tr class="${st.sid===selSid?'sel':''}"><td>${esc(st.sid||'-')}</td><td>${st.nameImg?`<img src="${st.nameImg}" alt="성명 칸">`:''}</td><td class="num">${st.sc[0]==null?'<span class="bad">없음</span>':fmt(st.sc[0])}</td><td class="num">${st.sc[1]==null?'<span class="bad">없음</span>':fmt(st.sc[1])}</td><td class="num"><b>${fmt(st.total)}</b></td><td class="${st.flags.length?'wn':''}">${st.flags.length?esc(st.flags.join(', ')):'정상'}</td><td><button class="btn" data-open="${esc(st.sid)}">보기·수정</button></td></tr>`).join('')}</tbody></table>
+  <div id="detail"></div>`;
+  renderDetail(ST);
+}
+function renderDetail(ST){
+  const box=$('#detail'),st=ST.find(x=>x.sid===selSid);if(!box)return;if(!st){box.innerHTML='';return}
+  const k=S.cfg.opts;
+  box.innerHTML=`<div class="dhead"><label class="f">학번 (두 교시 함께 바뀜)<input id="sidIn" value="${esc(st.sid)}" inputmode="numeric"></label><button class="btn" id="closeD">닫기</button></div>`+
+  st.s.map((sh,s)=>!sh?`<div class="detail one"><div class="empty">${SES[s]} 답안지가 없어요. 찍지 않았거나 학번이 다르게 읽혔을 수 있어요.</div></div>`:
+  `<div class="detail"><div><h3 style="margin-top:0">${SES[s]} · ${fmt(sheetScore(sh).score)}점</h3>${PHOTOS.has(sh.id)?`<canvas data-ov="${sh.id}"></canvas><p class="msg">초록: 맞음 · 빨강: 틀림 · 파란 테두리: 정답</p>`:'<div class="empty">사진은 새로고침하면 사라집니다. 인식된 답은 오른쪽에서 확인·수정할 수 있어요.</div>'}</div>
+  <div><h3 style="margin-top:0">인식된 답 <span class="msg">잘못 읽힌 문항은 고쳐 주세요</span></h3>
+  <div class="ans">${col20(sh.answers.map((a,q)=>{const cur=a.length===1?String(a[0]):a.length?'m':'';const cls=!S.key[s][q]||!S.key[s][q].length?'':(correct(sh,q)?'o':'x');
+    return`<label><b>${q+1}</b><select data-sh="${sh.id}" data-q="${q}" class="${cls}" aria-label="${SES[s]} ${q+1}번 답"><option value="">무응답</option>${[...Array(k)].map((_,o)=>`<option value="${o}"${cur===String(o)?' selected':''}>${CIR[o]}</option>`).join('')}${a.length>1?`<option value="m" selected>중복 ${a.map(o=>o+1).join(',')}</option>`:''}</select></label>`}))}</div>
+  <div class="row" style="margin-top:14px"><button class="btn" data-del="${sh.id}">이 답안지 삭제</button></div></div></div>`).join('');
+  box.querySelectorAll('canvas[data-ov]').forEach(c=>{const sh=S.sheets.find(x=>x.id===c.dataset.ov),ph=PHOTOS.get(sh.id),im=new Image();
+    im.onload=()=>{c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
+      ph.pos.forEach((opts,q)=>{const a=sh.answers[q]||[],kk=S.key[sh.ses][q]||[];opts.forEach(([px,py],o)=>{const ch=a.includes(o),ok=kk.includes(o);if(!ch&&!ok)return;
+        x.beginPath();x.arc(px,py,ph.rad*1.35,0,7);x.lineWidth=Math.max(2,ph.rad*.35);x.strokeStyle=ch?(ok&&a.length===1?'#13a35f':'#e0213f'):'#2d6cdf';x.stroke()})})};im.src=ph.url});
+}
+$('#resBody').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.open!=null){selSid=t.dataset.open;renderRes();$('#detail').scrollIntoView({behavior:'smooth'});return}
+  if(t.id==='closeD'){selSid=null;renderRes();return}
+  if(t.dataset.del){S.sheets=S.sheets.filter(r=>r.id!==t.dataset.del);PHOTOS.delete(t.dataset.del);save();renderRes();return}
+  if(t.id==='clr'){if(!clearArm){clearArm=true;renderRes();setTimeout(()=>{clearArm=false;if(!$('#t-res').hidden&&$('#clr'))$('#clr').textContent='결과 모두 지우기'},4000);return}
+    clearArm=false;S.sheets=[];PHOTOS.clear();selSid=null;$('#queue').innerHTML='';save();renderRes();return}
+  if(t.id==='csv'){const ST=students(),n=S.cfg.n,q=v=>`"${String(v).replace(/"/g,'""')}"`,cols=[0,1].flatMap(s=>[...Array(n)].map((_,i)=>`${s+1}-${i+1}`));
+    const head=['학번','1교시','2교시','총점',...cols],keyRow=['정답',fmt(maxOf(0)),fmt(maxOf(1)),fmt(maxOf(0)+maxOf(1)),...[0,1].flatMap(s=>S.key[s].map(k=>k.map(o=>o+1).join('/')))];
+    const rows=ST.map(st=>[st.sid,st.sc[0]??'',st.sc[1]??'',fmt(st.total),...[0,1].flatMap(s=>st.s[s]?st.s[s].answers.map(a=>a.map(o=>o+1).join('/')):Array(n).fill(''))]);
+    const text='﻿'+[head,keyRow,...rows].map(r=>r.map(q).join(',')).join('\r\n');
+    $('#csvMsg').textContent=await saveFile(`${base()}_채점결과.csv`,text)}
+});
+$('#resBody').addEventListener('change',e=>{
+  if(e.target.id==='sidIn'){const v=e.target.value.trim();S.sheets.forEach(sh=>{if(sh.sid===selSid){sh.sid=v;sh.edited=true}});selSid=v;save();renderRes();return}
+  const sh=S.sheets.find(x=>x.id===e.target.dataset.sh);if(!sh||e.target.value==='m')return;const q=+e.target.dataset.q;sh.answers[q]=e.target.value===''?[]:[+e.target.value];sh.edited=true;save();renderRes()});
+
+renderKeys();
+}
+</script>
+</body>
+</html>
